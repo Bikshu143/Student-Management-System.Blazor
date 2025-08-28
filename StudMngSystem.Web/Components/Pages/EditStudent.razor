@@ -1,0 +1,102 @@
+﻿@page "/EditStudent/{Id:int}"
+@using StudMngSystem.Api.Data
+@inject NavigationManager NavigationManager
+@inject HttpClient http
+@inject IJSRuntime JS
+@rendermode InteractiveServer
+
+
+<style>
+    body {
+        height: 100vh;
+        margin: 0;
+        background: linear-gradient(-45deg, #4158D0, #C850C0, #FFCC70, #00C9A7);
+        background-size: 400% 400%;
+        animation: gradientShift 10s ease infinite;
+</style>
+<EditForm Model="@student" OnValidSubmit="UpdateStudent" FormName="EditStudent">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+
+    <div class="form-group">
+        <label>Student Id</label>
+        <InputNumber @bind-Value="student.Id" class="form-control" readonly />
+    </div>
+    <div class="form-group">
+        <label>Student Name</label>
+        <InputText @bind-Value="student.StudName" class="form-control" />
+        <ValidationMessage For="@(() => student.StudName)" />
+    </div>
+    <div class="form-group">
+        <label>Gender</label>
+        <select @bind="student.Gender" class="form-control">
+            <option value="">-Select Gender-</option>
+            <option value="Male">Male</option>
+            <option value="Female">Female</option>
+        </select>
+        <ValidationMessage For="@(() => student.Gender)" />
+    </div>
+    <div class="form-group">
+        <label for="Phone">Phone</label>
+        <input id="Phone" @bind="student.Phone" class="form-control" type="number" />
+    </div>
+    <div class="form-group">
+        <label for="Address">Address</label>
+        <input id="Address" @bind="student.Address" class="form-control" />
+    </div>
+    <div class="form-group">
+        <label>City</label>
+        <InputText @bind-Value="student.City" class="form-control" />
+    </div>
+    <div class="form-group">
+        <label>Department Name</label>
+        <select @bind="student.DepartmentName" class="form-control">
+            <option value="">-Select Department-</option>
+            @foreach (var dept in depObjects)
+            {
+                <option value="@dept.DepartmentName">@dept.DepartmentName</option>
+            }
+        </select>
+        <ValidationMessage For="@(() => student.DepartmentName)" />
+    </div>
+    <div class="row mt-5">
+        <div class="col-md-4">
+            <div class="form-group">
+                <input type="submit" class="btn btn-primary" value="Update" />
+                <input type="button" class="btn btn-secondary" @onclick="Cancel" value="Cancel" />
+            </div>
+        </div>
+    </div>
+</EditForm>
+
+@code {
+    [Parameter] public int Id { get; set; }
+    private Student student = new();
+    private List<Department> depObjects = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            depObjects = await http.GetFromJsonAsync<List<Department>>("api/Department") ?? [];
+            student = await http.GetFromJsonAsync<Student>($"api/Student/{Id}") ?? new Student();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Exception: {ex.Message}");
+        }
+    }
+
+    private async Task UpdateStudent()
+    {
+        var response = await http.PutAsJsonAsync($"api/Student/{Id}", student);
+
+        if (response.IsSuccessStatusCode)
+        {
+            await JS.InvokeVoidAsync("alert", "Student details updated successfully!");
+            NavigationManager.NavigateTo("/Students");
+        }
+    }
+
+    void Cancel() => NavigationManager.NavigateTo("/Students");
+}

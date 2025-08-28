@@ -1,0 +1,199 @@
+﻿@page "/Departments"
+@using StudMngSystem.Api.Data
+@using System.Text.Json.Nodes
+@using System.Text.Json
+@inject HttpClient http
+@inject NavigationManager NavigationManager
+@rendermode InteractiveServer
+@inject IJSRuntime JS
+
+<style>
+    .custom-wrap {
+        word-wrap: break-word;
+    }
+
+    body {
+        height: 100vh;
+        margin: 0;
+        background: linear-gradient(-45deg, #4158D0, #C850C0, #FFCC70, #00C9A7);
+        background-size: 400% 400%;
+        animation: gradientShift 10s ease infinite;
+    }
+</style>
+
+<div class="row">
+    <div class="col-4">
+        <h2>Add Department</h2>
+        <hr />
+        <EditForm Model="@departments" OnValidSubmit="@CreateDepartment" FormName="AddDepartmentForm">
+            <DataAnnotationsValidator />
+           
+            <div class="row">
+                <div class="col-sm-8">
+                    <div class="form-group">
+                        <label for="departmentName" class="control-label">Department Name</label>
+                        <input id="departmentName" class="form-control" @bind="departments.DepartmentName" />
+                        <ValidationMessage For="@(() => departments.DepartmentName)" />
+                    </div>
+                </div>
+                <div class="col-sm-8">
+                    <div class="form-group">
+                        <label for="departmentDetails" class="control-label">Department Details</label>
+                        <input id="departmentDetails" class="form-control" @bind="departments.DepartmentDetails" />
+                        <ValidationMessage For="@(() => departments.DepartmentDetails)" />
+                    </div>
+                </div>
+            </div>
+            <div class="row mt-5">
+                <div class="form-group">
+                    <button type="submit" class="btn btn-primary">Save</button>
+                </div>
+            </div>
+        </EditForm>
+    </div>
+    <div class="col-8">
+        <div class="d-flex justify-content-end mb-3">
+            <NavLink class="btn btn-outline-secondary" href="/Students">Go to Students &#x27A1;></NavLink>
+        </div>
+
+        <h2>Department List</h2>
+        
+        <div class="table-responsive">
+            <table class="table table-bordered">
+                <thead style="background-color:royalblue;">
+                    <tr>
+                        <th>Department Id</th>
+                        <th>Department Name</th>
+                        <th>Department Details</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Objects == null || !Objects.Any())
+                    {
+                        <tr>
+                            <td colspan="4"><em>Loading...!</em></td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var dep in Objects)
+                        {
+                            <tr>
+                                <td>@dep.Id</td>
+                                <td>@dep.DepartmentName</td>
+                                <td class="custom-wrap">@dep.DepartmentDetails</td>
+                                <td class="d-flex flex-wrap flex-row">
+                                    <a class="btn btn-success mx-2" href="EditDepartment/@dep.Id">
+                                        <span>Edit</span>
+                                    </a>
+                                    <button class="btn btn-danger" @onclick="() => ShowDeleteConfirmation(dep.Id)">Delete</button>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+       
+        <div class="mt-5">
+            <NavLink class="btn btn-danger" href="/">Log Out</NavLink>
+        </div>
+    </div>
+</div>
+
+
+@if (showDeleteConfirmation)
+{
+    <div class="modal-backdrop show"></div>
+    <div class="modal" tabindex="-1" style="display:block;">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-body">
+                    <h4>Are you sure you want to delete?</h4>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" @onclick="CancelDelete">Cancel</button>
+                    <button class="btn btn-danger" @onclick="DeleteDepartment">Delete</button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+
+    private Department departments { get; set; } = new Department();
+
+    private List<Department> Objects = new();
+    private int departmentToDelete;
+    private bool showDeleteConfirmation;
+
+    public JsonNode Errors { get; set; } = new JsonObject();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await RefreshData();
+    }
+    private async Task RefreshData()
+    {
+        Objects = await http.GetFromJsonAsync<List<Department>>("api/Department" )?? [];
+        StateHasChanged();
+    }
+
+    private void ShowDeleteConfirmation(int departmentId)
+    {
+        departmentToDelete = departmentId;
+        showDeleteConfirmation = true;
+    }
+
+    private void CancelDelete()
+    {
+        showDeleteConfirmation = false;
+    }
+
+
+    private async Task DeleteDepartment()
+    {
+        if (departmentToDelete != 0)
+        {
+            var response = await http.DeleteAsync($"api/Department/{departmentToDelete}");
+
+            if (response.IsSuccessStatusCode)
+            {
+                await JS.InvokeVoidAsync("alert", "department removed");
+                showDeleteConfirmation = false;
+                await RefreshData();
+            }
+            else
+            {
+                await JS.InvokeVoidAsync("alert", "department removed failed");
+            }
+        }
+    }
+    protected async Task CreateDepartment()
+    {
+        var response = await http.PostAsJsonAsync("api/Department", departments);
+
+        if (response.IsSuccessStatusCode)
+        {
+            await JS.InvokeVoidAsync("alert", "Department created successfully!");
+            departments = new Department(); // Clear the form
+            await RefreshData();
+        }
+        else if (response.StatusCode == System.Net.HttpStatusCode.Conflict)
+        {
+            var error = await response.Content.ReadFromJsonAsync<JsonElement>();
+            var message = error.GetProperty("message").GetString();
+            await JS.InvokeVoidAsync("alert", message);
+        }
+        else
+        {
+            var stresponse = await response.Content.ReadAsStringAsync();
+            Errors = JsonNode.Parse(stresponse)?["errors"] ?? new JsonObject();
+        }
+
+    }
+
+   
+}

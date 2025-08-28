@@ -1,0 +1,131 @@
+﻿@page "/Dashboard"
+@using StudMngSystem.Api.Data
+@inject HttpClient http
+@inject NavigationManager NavigationManager
+@inject IJSRuntime JS
+@rendermode InteractiveServer
+
+
+<h3>Dashboard</h3>
+<style>
+    
+    body {
+        height: 100vh;
+        margin: 0;
+        background: linear-gradient(-45deg, #4158D0, #C850C0, #FFCC70, #00C9A7);
+        background-size: 400% 400%;
+        animation: gradientShift 10s ease infinite;
+    }
+</style>
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-md-12">
+            <div class="container-fluid h-25 mt-4">
+                <div class="row h-25 align-items-center">
+                    <div class="col-4 mt-4">
+                        <div class="card text-center" style="background-color:red;">
+                            <div class="card-body">
+                                <h3>No. of Departments</h3>
+                                <div class="value">@DepartmentCount</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-4 mt-4">
+                        <div class="card text-center" style="background-color:darkorange;">
+                            <div class="card-body">
+                                <h3>Male Students</h3>
+                                <div class="value">@MaleCount</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-4 mt-4">
+                        <div class="card text-center" style="background-color:deepskyblue;">
+                            <div class="card-body">
+                                <h3>Female Students</h3>
+                                <div class="value">@FemaleCount</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Departments -->
+    <div class="row mt-5">
+        <div class="col mt-4 text-center">
+            <h2>Recent Departments</h2>
+            <table class="table table-striped table-hover table-bordered">
+                <thead style="background-color:royalblue;">
+                    <tr>
+                        <th>Id</th>
+                        <th>Department Name</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var dept in RecentDepartments)
+                    {
+                        <tr>
+                            <td>@dept.Id</td>
+                            <td>@dept.DepartmentName</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Recent Students -->
+    <div class="row mt-5">
+        <div class="col mt-4 text-center">
+            <h2>Recent Students</h2>
+            <table class="table table-striped table-hover table-bordered">
+                <thead style="background-color:royalblue;">
+                    <tr>
+                        <th>Id</th>
+                        <th>Student Name</th>
+                        <th>Department</th>
+                        <th>Contact</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var stud in RecentStudents)
+                    {
+                        <tr>
+                            <td>@stud.Id</td>
+                            <td>@stud.StudName</td>
+                            <td>@stud.DepartmentName</td>
+                            <td>@stud.Phone</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@code {
+    List<Department> Departments = [];
+    List<Student> Students = [];
+
+    List<Department> RecentDepartments = [];
+    List<Student> RecentStudents = [];
+
+    int DepartmentCount;
+    int MaleCount;
+    int FemaleCount;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Departments = await http.GetFromJsonAsync<List<Department>>("api/Department") ?? [];
+        Students = await http.GetFromJsonAsync<List<Student>>("api/Student") ?? [];
+
+        DepartmentCount = Departments.Count;
+        MaleCount = Students.Count(s => s.Gender == "Male");
+        FemaleCount = Students.Count(s => s.Gender == "Female");
+
+        RecentDepartments = Departments.TakeLast(3).ToList();
+        RecentStudents = Students.TakeLast(3).ToList();
+    }
+}

@@ -1,0 +1,70 @@
+﻿@page "/EditDepartment/{Id:int}"
+@using StudMngSystem.Api.Data
+@inject NavigationManager NavigationManager
+@inject HttpClient http
+@inject IJSRuntime JS
+@rendermode InteractiveServer
+
+
+<style>
+    body {
+        height: 100vh;
+        margin: 0;
+        background: linear-gradient(-45deg, #4158D0, #C850C0, #FFCC70, #00C9A7);
+        background-size: 400% 400%;
+        animation: gradientShift 10s ease infinite;
+</style>
+<EditForm FormName="EditDepartment" Model="@department" OnValidSubmit="UpdateDepartment">
+    <DataAnnotationsValidator />
+   
+
+    <div class="form-group">
+        <label>Department Id</label>
+        <InputNumber @bind-Value="department.Id" class="form-control" readonly />
+    </div>
+
+    <div class="form-group">
+        <label>Department Name</label>
+        <InputText @bind-Value="department.DepartmentName" class="form-control" />
+        <ValidationMessage For="@(() => department.DepartmentName)" />
+    </div>
+
+    <div class="form-group">
+        <label>Department Details</label>
+        <InputText @bind-Value="department.DepartmentDetails" class="form-control" />
+        <ValidationMessage For="@(() => department.DepartmentDetails)" />
+    </div>
+
+    <button type="submit" class="btn btn-primary mt-3">Update</button>
+    <button type="button" class="btn btn-secondary mt-3" @onclick="Cancel">Cancel</button>
+</EditForm>
+
+@code {
+    [Parameter] public int Id { get; set; }
+    private Department department = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            department = await http.GetFromJsonAsync<Department>($"api/Department/{Id}")?? new Department();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Exception: {ex.Message}");
+        }
+    }
+
+    private async Task UpdateDepartment()
+    {
+        var response = await http.PutAsJsonAsync($"api/Department/{Id}", department);
+
+        if (response.IsSuccessStatusCode)
+        {
+            await JS.InvokeVoidAsync("alert", "Department updated successfully!");
+            NavigationManager.NavigateTo("/Departments");
+        }
+       
+    }
+    void Cancel() => NavigationManager.NavigateTo("/Departments");
+}
